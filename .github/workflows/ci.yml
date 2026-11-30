@@ -1,13 +1,27 @@
 name: Python CI
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: python -m compileall .
+          python-version: "3.12"
+      - run: python -m compileall -q brief.py
+      - name: CLI rejects an incomplete brief
+        run: |
+          set +e
+          printf 'title: test\nlanguage: Rust\ndeadline: Friday\n' | python brief.py
+          code=$?
+          set -e
+          test "$code" -eq 2
+      - name: CLI accepts a complete brief
+        run: printf 'title: test\nlanguage: Rust\ndeadline: Friday\nbudget: 500 USD\n' | python brief.py
