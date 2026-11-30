@@ -26,4 +26,5 @@ jobs:
           set -e
           test "$code" -eq 2
       - name: CLI accepts a complete brief
-        run: printf 'title: test\nlanguage: Rust\ndeadline: Friday\nbudget: 500 USD\n' | python brief.py
+        run: |
+          printf 'title: test\nlanguage: Rust\ndeadline: Friday\nbudget: 500 USD\n' | python brief.py
