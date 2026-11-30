@@ -15,7 +15,7 @@ import sys
 FIELDS = ("title", "language", "deadline", "budget")
 
 
-def parse_text(text: str) -> dict:
+def parse_text(text: str) -> dict[str, str]:
     fields = {k: "" for k in FIELDS}
     for raw in text.splitlines():
         line = raw.strip()
@@ -28,7 +28,7 @@ def parse_text(text: str) -> dict:
     return fields
 
 
-def missing_fields(fields: dict) -> list:
+def missing_fields(fields: dict[str, str]) -> list[str]:
     return [name for name in FIELDS if not str(fields.get(name, "")).strip()]
 
 
@@ -44,7 +44,7 @@ def _from_flags(argv: list[str]) -> dict:
         key = tok[2:].replace("-", "_").lower()
         if key not in fields:
             raise SystemExit(f"unknown field: {key}")
-        if i + 1 >= len(argv):
+        if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
             raise SystemExit(f"missing value for --{key}")
         fields[key] = argv[i + 1].strip()
         i += 2
@@ -59,8 +59,12 @@ def check(argv: list[str]) -> int:
             print(exc)
             return 2
     elif len(argv) == 1:
-        with open(argv[0], encoding="utf-8") as fh:
-            fields = parse_text(fh.read())
+        try:
+            with open(argv[0], encoding="utf-8") as fh:
+                fields = parse_text(fh.read())
+        except (OSError, UnicodeError) as exc:
+            print(f"cannot read brief: {exc}")
+            return 2
     elif len(argv) == 0:
         fields = parse_text(sys.stdin.read())
     else:
@@ -97,6 +101,10 @@ def selftest() -> int:
     assert ok.returncode == 0, ok.stderr + ok.stdout
     assert "ok" in ok.stdout
 
+    missing_value = run(["--title", "--language", "C"])
+    assert missing_value.returncode == 2
+    assert "missing value for --title" in missing_value.stdout
+
     bad = run(
         ["--title", "lock-free allocator", "--language", "C",
          "--deadline", "2026-12-01"]
@@ -120,6 +128,10 @@ def selftest() -> int:
     stdin_bad = run([], text="title: WAL engine\nlanguage: Rust\nbudget: 10\n")
     assert stdin_bad.returncode == 2
     assert "missing: deadline" in stdin_bad.stdout
+
+    unreadable = run(["/path/that/does/not/exist"])
+    assert unreadable.returncode == 2
+    assert "cannot read brief:" in unreadable.stdout
 
     print("brief selftest: ok_path=0 missing_path=2")
     return 0
