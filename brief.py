@@ -151,6 +151,14 @@ def selftest() -> int:
     stdin_bad = run([], text="title: WAL engine\nlanguage: Rust\nbudget: 10\n")
     require(stdin_bad.returncode == 2, "stdin brief without deadline was accepted")
     require("missing: deadline" in stdin_bad.stdout, "missing deadline was not identified")
+    duplicate = run([], text="title: first\ntitle: second\nlanguage: Rust\ndeadline: Friday\nbudget: 10\n")
+    require(duplicate.returncode == 2, "duplicate text field was accepted")
+    require("duplicate field: title" in duplicate.stdout, "duplicate text field was not identified")
+
+    help_result = run(["--help"])
+    require(help_result.returncode == 0, "help command failed")
+    require("usage:" in help_result.stdout, "help output missing usage")
+
 
     unreadable = run(["/path/that/does/not/exist"])
     require(unreadable.returncode == 2, "unreadable file path was accepted")
