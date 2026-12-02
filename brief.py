@@ -17,20 +17,25 @@ FIELDS = ("title", "language", "deadline", "budget")
 
 def parse_text(text: str) -> dict[str, str]:
     fields = {k: "" for k in FIELDS}
-    for raw in text.splitlines():
+    seen: set[str] = set()
+    for line_number, raw in enumerate(text.splitlines(), start=1):
         line = raw.strip()
         if not line or line.startswith("#") or ":" not in line:
             continue
         key, value = line.split(":", 1)
         key = key.strip().lower()
         if key in fields:
+            if key in seen:
+                raise ValueError(f"duplicate field: {key} (line {line_number})")
             fields[key] = value.strip()
+            seen.add(key)
     return fields
 
-
 def missing_fields(fields: dict[str, str]) -> list[str]:
-    return [name for name in FIELDS if not str(fields.get(name, "")).strip()]
-
+    return [
+        name for name in FIELDS
+        if fields.get(name) is None or not str(fields.get(name, "")).strip()
+    ]
 
 def _from_flags(argv: list[str]) -> dict:
     fields = {k: "" for k in FIELDS}
@@ -71,8 +76,15 @@ def check(argv: list[str]) -> int:
         except (OSError, UnicodeError) as exc:
             print(f"cannot read brief: {exc}")
             return 2
+        except ValueError as exc:
+            print(f"invalid brief: {exc}")
+            return 2
     elif len(argv) == 0:
-        fields = parse_text(sys.stdin.read())
+        try:
+            fields = parse_text(sys.stdin.read())
+        except ValueError as exc:
+            print(f"invalid brief: {exc}")
+            return 2
     else:
         print("usage: python3 brief.py [--title T --language L --deadline D --budget B] [file]")
         return 2
@@ -150,10 +162,13 @@ def selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv in (["-h"], ["--help"]):
+        print("usage: python3 brief.py [--title T --language L --deadline D --budget B] [file]")
+        print("       python3 brief.py selftest")
+        return 0
     if argv == ["selftest"]:
         return selftest()
     return check(argv)
-
 
 if __name__ == "__main__":
     sys.exit(main())
