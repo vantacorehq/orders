@@ -1,39 +1,61 @@
 <p align="center">
-  <img src="banner.svg" alt="banner" width="100%">
+  <img src="banner.svg" alt="VantaCore Systems — paid systems engineering orders" width="100%">
 </p>
 
-# Orders
+# VantaCore Systems — Orders
 
-I accept paid orders for low-level systems work.
+Paid systems engineering for infrastructure where correctness, predictable performance, and failure behavior matter.
 
-### What I take
-- Custom lock-free allocators
-- Deterministic memory systems
-- High-performance storage engines (WAL etc.)
-- Architecture reviews
-- Private audits
+## Work accepted
 
-### How to order
-1. Open an issue in this repository with a short description
-2. Or DM me on X
-3. We agree on scope and price
-4. Payment in ETH / USDC
+- Lock-free and low-level memory allocators
+- Deterministic memory and runtime components
+- Storage engines, WALs, caches, and data structures
+- Backend and payment-infrastructure components
+- Architecture and performance reviews
+- Private code and reliability audits
 
-Looking forward to clear and technical requests.
+Requests are assessed by scope and technical fit. No project is accepted on the basis of an unverified performance promise.
 
-### Check a brief
+## Request a quote
 
-`brief.py` reads a text brief and checks four required fields: `title`, `language`, `deadline`, `budget`. Each must be present and non-empty. It does not take payment and it does not talk to a network.
+**Open an issue using the [Paid engineering request form](https://github.com/vantacorehq/orders/issues/new/choose).**
 
-```bash
-python3 brief.py --title "lock-free allocator" --language C --deadline 2026-12-01 --budget "2 ETH"
-python3 brief.py <<'EOF'
-title: WAL engine
-language: Rust
-deadline: 2026-08-01
-budget: 1000 USDC
-EOF
+Include:
+- The problem and the behavior you need
+- Relevant language, runtime, OS, and deployment environment
+- Constraints: dependencies, compatibility, throughput, latency, memory, or reliability
+- Acceptance criteria and how the result will be evaluated
+- Your budget range and target date
+
+Do not post credentials, private keys, customer data, production dumps, or other secrets in a public issue. Keep the public brief technical and sanitized.
+
+## Delivery process
+
+1. **Scope** — clarify the problem, constraints, deliverables, and acceptance criteria.
+2. **Estimate** — agree on budget, schedule, milestones, and payment terms before implementation.
+3. **Build** — implement the agreed scope with tests and relevant documentation.
+4. **Verify** — run the agreed checks and provide reproducible commands and results.
+5. **Handoff** — deliver the source, usage notes, limitations, and any follow-up items.
+
+The final scope is agreed in writing before work starts. Changes outside that scope are estimated separately.
+
+## Payment
+
+ETH or USDC can be discussed for accepted work. Payment details and milestones are agreed privately after scope approval; do not post wallet addresses or transaction details in a public issue.
+
+## Brief validator
+
+`brief.py` is an offline helper for checking a plain-text brief. It requires four non-empty fields: `title`, `language`, `deadline`, and `budget`. It does not send data, accept payments, or contact a network.
+
+```sh
+python3 brief.py --title "WAL recovery review" --language Rust --deadline 2026-12-20 --budget "Discuss"
 python3 brief.py selftest
 ```
 
-Exit 0 when the brief is complete. Exit 2 when a field is missing or blank; the program prints which one (`missing: deadline`).
+It exits with code `0` when complete and `2` when a required field is missing or blank.
+
+## Contact
+
+- [VantaCore on X](https://x.com/vantacorehq)
+- [Engineering portfolio](https://github.com/vantacorehq)
