@@ -11,13 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m compileall -q brief.py
       - name: Run parser self-tests
         run: python brief.py selftest
+      - name: Self-tests also run with Python optimizations enabled
+        run: python -O brief.py selftest
       - name: CLI rejects an incomplete brief
         run: |
           set +e
@@ -28,3 +30,10 @@ jobs:
       - name: CLI accepts a complete brief
         run: |
           printf 'title: test\nlanguage: Rust\ndeadline: Friday\nbudget: 500 USD\n' | python brief.py
+      - name: CLI rejects duplicate fields
+        run: |
+          set +e
+          python brief.py --title first --title second --language Rust --deadline Friday --budget 500
+          code=$?
+          set -e
+          test "$code" -eq 2
