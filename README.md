@@ -46,7 +46,7 @@ ETH or USDC can be discussed for accepted work. Payment details and milestones a
 
 ## Brief validator
 
-`brief.py` is an offline helper for checking a plain-text brief. It requires four non-empty fields: `title`, `language`, `deadline`, and `budget`. It does not send data, accept payments, or contact a network.
+`brief.py` is an offline helper for checking a plain-text brief (Python 3.10+). Duplicate known fields are rejected rather than silently overwritten. It requires four non-empty fields: `title`, `language`, `deadline`, and `budget`. It does not send data, accept payments, or contact a network.
 
 ```sh
 python3 brief.py --title "WAL recovery review" --language Rust --deadline 2026-12-20 --budget "Discuss"
