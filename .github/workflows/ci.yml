@@ -37,3 +37,6 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 2
+
+      - name: CLI help exits successfully
+        run: python brief.py --help
