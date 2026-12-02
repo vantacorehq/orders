@@ -35,18 +35,24 @@ def missing_fields(fields: dict[str, str]) -> list[str]:
 def _from_flags(argv: list[str]) -> dict:
     fields = {k: "" for k in FIELDS}
     i = 0
+    seen = set()
     while i < len(argv):
         tok = argv[i]
         if tok == "--":
+            if i != len(argv) - 1:
+                raise SystemExit("unexpected arguments after --")
             break
         if not tok.startswith("--"):
             raise SystemExit(f"unexpected argument: {tok}")
         key = tok[2:].replace("-", "_").lower()
         if key not in fields:
             raise SystemExit(f"unknown field: {key}")
+        if key in seen:
+            raise SystemExit(f"duplicate field: {key}")
         if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
             raise SystemExit(f"missing value for --{key}")
         fields[key] = argv[i + 1].strip()
+        seen.add(key)
         i += 2
     return fields
 
@@ -92,46 +98,51 @@ def selftest() -> int:
             input=text,
             capture_output=True,
             text=True,
+            timeout=10,
         )
+
+    def require(condition, message):
+        if not condition:
+            raise AssertionError(f"brief selftest failed: {message}")
 
     ok = run(
         ["--title", "lock-free allocator", "--language", "C",
          "--deadline", "2026-12-01", "--budget", "2 ETH"]
     )
-    assert ok.returncode == 0, ok.stderr + ok.stdout
-    assert "ok" in ok.stdout
+    require(ok.returncode == 0, ok.stderr + ok.stdout)
+    require("ok" in ok.stdout, "complete flag brief was not accepted")
 
     missing_value = run(["--title", "--language", "C"])
-    assert missing_value.returncode == 2
-    assert "missing value for --title" in missing_value.stdout
+    require(missing_value.returncode == 2, "missing flag value was accepted")
+    require("missing value for --title" in missing_value.stdout, "missing flag value was not identified")
 
     bad = run(
         ["--title", "lock-free allocator", "--language", "C",
          "--deadline", "2026-12-01"]
     )
-    assert bad.returncode == 2, bad.returncode
-    assert "missing: budget" in bad.stdout
+    require(bad.returncode == 2, "brief without budget was accepted")
+    require("missing: budget" in bad.stdout, "missing budget was not identified")
 
     blank = run(
         ["--title", "   ", "--language", "C",
          "--deadline", "2026-12-01", "--budget", "1"]
     )
-    assert blank.returncode == 2
-    assert "missing: title" in blank.stdout
+    require(blank.returncode == 2, "blank title was accepted")
+    require("missing: title" in blank.stdout, "blank title was not identified")
 
     stdin_ok = run(
         [],
         text="title: WAL engine\nlanguage: Rust\ndeadline: 2026-08-01\nbudget: 1000 USDC\n",
     )
-    assert stdin_ok.returncode == 0, stdin_ok.stdout + stdin_ok.stderr
+    require(stdin_ok.returncode == 0, stdin_ok.stdout + stdin_ok.stderr)
 
     stdin_bad = run([], text="title: WAL engine\nlanguage: Rust\nbudget: 10\n")
-    assert stdin_bad.returncode == 2
-    assert "missing: deadline" in stdin_bad.stdout
+    require(stdin_bad.returncode == 2, "stdin brief without deadline was accepted")
+    require("missing: deadline" in stdin_bad.stdout, "missing deadline was not identified")
 
     unreadable = run(["/path/that/does/not/exist"])
-    assert unreadable.returncode == 2
-    assert "cannot read brief:" in unreadable.stdout
+    require(unreadable.returncode == 2, "unreadable file path was accepted")
+    require("cannot read brief:" in unreadable.stdout, "file read error was not reported")
 
     print("brief selftest: ok_path=0 missing_path=2")
     return 0
