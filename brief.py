@@ -43,7 +43,7 @@ def _read_stdin_text() -> str:
     binary = getattr(sys.stdin, "buffer", None)
     if binary is not None:
         return binary.read().decode("utf-8-sig")
-    return sys.stdin.read().removeprefix("\\ufeff")
+    return sys.stdin.read().removeprefix(chr(0xFEFF))
 
 
 def missing_fields(fields: dict[str, str]) -> list[str]:
