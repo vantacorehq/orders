@@ -24,11 +24,12 @@ def parse_text(text: str) -> dict[str, str]:
             continue
         key, value = line.split(":", 1)
         key = key.strip().lower()
-        if key in fields:
-            if key in seen:
-                raise ValueError(f"duplicate field: {key} (line {line_number})")
-            fields[key] = value.strip()
-            seen.add(key)
+        if key not in fields:
+            raise ValueError(f"unknown field: {key} (line {line_number})")
+        if key in seen:
+            raise ValueError(f"duplicate field: {key} (line {line_number})")
+        fields[key] = value.strip()
+        seen.add(key)
     return fields
 
 def missing_fields(fields: dict[str, str]) -> list[str]:
@@ -154,6 +155,9 @@ def selftest() -> int:
     duplicate = run([], text="title: first\ntitle: second\nlanguage: Rust\ndeadline: Friday\nbudget: 10\n")
     require(duplicate.returncode == 2, "duplicate text field was accepted")
     require("duplicate field: title" in duplicate.stdout, "duplicate text field was not identified")
+    unknown = run([], text="title: WAL engine\nlanguage: Rust\ndeadline: Friday\nbudget: 10\nbudegt: 20\n")
+    require(unknown.returncode == 2, "unknown text field was silently ignored")
+    require("unknown field: budegt" in unknown.stdout, "unknown text field was not identified")
 
     help_result = run(["--help"])
     require(help_result.returncode == 0, "help command failed")
