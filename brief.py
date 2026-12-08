@@ -19,9 +19,14 @@ def parse_text(text: str) -> dict[str, str]:
     fields = {k: "" for k in FIELDS}
     seen: set[str] = set()
     for line_number, raw in enumerate(text.splitlines(), start=1):
+        # UTF-8 BOMs are common in text files saved by Windows editors.
+        if line_number == 1:
+            raw = raw.removeprefix("\\ufeff")
         line = raw.strip()
-        if not line or line.startswith("#") or ":" not in line:
+        if not line or line.startswith("#"):
             continue
+        if ":" not in line:
+            raise ValueError(f"expected 'field: value' (line {line_number})")
         key, value = line.split(":", 1)
         key = key.strip().lower()
         if key not in fields:
@@ -158,6 +163,16 @@ def selftest() -> int:
     unknown = run([], text="title: WAL engine\nlanguage: Rust\ndeadline: Friday\nbudget: 10\nbudegt: 20\n")
     require(unknown.returncode == 2, "unknown text field was silently ignored")
     require("unknown field: budegt" in unknown.stdout, "unknown text field was not identified")
+
+    bom = run(
+        [],
+        text="\\ufefftitle: WAL engine\\nlanguage: Rust\\ndeadline: Friday\\nbudget: 10\\n",
+    )
+    require(bom.returncode == 0, "UTF-8 BOM made a valid brief unreadable")
+
+    malformed = run([], text="title WAL engine\\nlanguage: Rust\\ndeadline: Friday\\nbudget: 10\\n")
+    require(malformed.returncode == 2, "malformed field line was silently ignored")
+    require("expected 'field: value' (line 1)" in malformed.stdout, "malformed line was not identified")
 
     help_result = run(["--help"])
     require(help_result.returncode == 0, "help command failed")
