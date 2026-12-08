@@ -37,6 +37,15 @@ def parse_text(text: str) -> dict[str, str]:
         seen.add(key)
     return fields
 
+def _read_stdin_text() -> str:
+    # Decode stdin explicitly as UTF-8 on every platform; Windows console
+    # defaults may otherwise reinterpret a UTF-8 BOM as cp1252 characters.
+    binary = getattr(sys.stdin, "buffer", None)
+    if binary is not None:
+        return binary.read().decode("utf-8-sig")
+    return sys.stdin.read().removeprefix("\\ufeff")
+
+
 def missing_fields(fields: dict[str, str]) -> list[str]:
     return [
         name for name in FIELDS
@@ -87,8 +96,8 @@ def check(argv: list[str]) -> int:
             return 2
     elif len(argv) == 0:
         try:
-            fields = parse_text(sys.stdin.read())
-        except ValueError as exc:
+            fields = parse_text(_read_stdin_text())
+        except (ValueError, UnicodeError) as exc:
             print(f"invalid brief: {exc}")
             return 2
     else:
