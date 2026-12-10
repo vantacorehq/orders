@@ -13,9 +13,12 @@ from __future__ import annotations
 import sys
 
 FIELDS = ("title", "language", "deadline", "budget")
+MAX_BRIEF_BYTES = 64 * 1024
 
 
 def parse_text(text: str) -> dict[str, str]:
+    if len(text.encode("utf-8")) > MAX_BRIEF_BYTES:
+        raise ValueError(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
     fields = {k: "" for k in FIELDS}
     seen: set[str] = set()
     for line_number, raw in enumerate(text.splitlines(), start=1):
@@ -42,8 +45,8 @@ def _read_stdin_text() -> str:
     # defaults may otherwise reinterpret a UTF-8 BOM as cp1252 characters.
     binary = getattr(sys.stdin, "buffer", None)
     if binary is not None:
-        return binary.read().decode("utf-8-sig")
-    return sys.stdin.read().removeprefix(chr(0xFEFF))
+        return binary.read(MAX_BRIEF_BYTES + 1).decode("utf-8-sig")
+    return sys.stdin.read(MAX_BRIEF_BYTES + 1).removeprefix(chr(0xFEFF))
 
 
 def missing_fields(fields: dict[str, str]) -> list[str]:
@@ -87,7 +90,7 @@ def check(argv: list[str]) -> int:
     elif len(argv) == 1:
         try:
             with open(argv[0], encoding="utf-8") as fh:
-                fields = parse_text(fh.read())
+                fields = parse_text(fh.read(MAX_BRIEF_BYTES + 1))
         except (OSError, UnicodeError) as exc:
             print(f"cannot read brief: {exc}")
             return 2
