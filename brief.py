@@ -183,6 +183,11 @@ def selftest() -> int:
     )
     require(bom.returncode == 0, "UTF-8 BOM made a valid brief unreadable")
 
+    oversized = run([], text="x" * (64 * 1024 + 1))
+    require(oversized.returncode == 2, "oversized brief was accepted")
+    require("exceeds the 65536-byte limit" in oversized.stdout,
+            "oversized brief was not rejected with a clear error")
+
     malformed = run([], text="title WAL engine\nlanguage: Rust\ndeadline: Friday\nbudget: 10\n")
     require(malformed.returncode == 2, "malformed field line was silently ignored")
     require("expected 'field: value' (line 1)" in malformed.stdout, "malformed line was not identified")
