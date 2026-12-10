@@ -48,6 +48,7 @@ Changes outside the agreed scope are estimated separately.
 
 ## Contact
 
+- [Telegram: @vantacode_rs](https://t.me/vantacode_rs)
 - [VantaCore on X](https://x.com/vantacorehq)
 - [VantaCore repositories](https://github.com/vantacorehq)
 
