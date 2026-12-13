@@ -80,7 +80,7 @@ def _from_flags(argv: list[str]) -> dict:
 
     # Apply the same input budget to flags as to files and stdin. Without this
     # check a caller could bypass MAX_BRIEF_BYTES by passing oversized values.
-    encoded = "".join(f"{name}: {fields[name]}\\n" for name in FIELDS).encode("utf-8")
+    encoded = "".join(f"{name}: {fields[name]}\n" for name in FIELDS).encode("utf-8")
     if len(encoded) > MAX_BRIEF_BYTES:
         raise SystemExit(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
     return fields
