@@ -10,6 +10,7 @@ Exit 2 when one is missing or blank, printing which one.
 """
 from __future__ import annotations
 
+import json
 import sys
 
 FIELDS = ("title", "language", "deadline", "budget")
@@ -87,38 +88,65 @@ def _from_flags(argv: list[str]) -> dict:
 
 
 def check(argv: list[str]) -> int:
-    if any(a.startswith("--") for a in argv):
-        try:
+    json_output = argv.count("--json") == 1
+    if argv.count("--json") > 1:
+        error = "duplicate --json option"
+        print(json.dumps({"ok": False, "error": error}, sort_keys=True)
+              if json_output else error)
+        return 2
+    if json_output:
+        argv = [arg for arg in argv if arg != "--json"]
+
+    try:
+        if any(arg.startswith("--") for arg in argv):
             fields = _from_flags(argv)
-        except SystemExit as exc:
-            print(exc)
-            return 2
-    elif len(argv) == 1:
-        try:
-            with open(argv[0], encoding="utf-8") as fh:
-                fields = parse_text(fh.read(MAX_BRIEF_BYTES + 1))
-        except (OSError, UnicodeError) as exc:
-            print(f"cannot read brief: {exc}")
-            return 2
-        except ValueError as exc:
-            print(f"invalid brief: {exc}")
-            return 2
-    elif len(argv) == 0:
-        try:
+        elif len(argv) == 1:
+            with open(argv[0], encoding="utf-8-sig") as handle:
+                fields = parse_text(handle.read(MAX_BRIEF_BYTES + 1))
+        elif len(argv) == 0:
             fields = parse_text(_read_stdin_text())
-        except (ValueError, UnicodeError) as exc:
-            print(f"invalid brief: {exc}")
-            return 2
-    else:
-        print("usage: python3 brief.py [--title T --language L --deadline D --budget B] [file]")
+        else:
+            raise ValueError(
+                "usage: python3 brief.py [--json] "
+                "[--title T --language L --deadline D --budget B] [file]"
+            )
+    except SystemExit as exc:
+        error = str(exc)
+        print(json.dumps({"ok": False, "error": error}, sort_keys=True)
+              if json_output else error)
+        return 2
+    except OSError as exc:
+        error = f"cannot read brief: {exc}"
+        print(json.dumps({"ok": False, "error": error}, sort_keys=True)
+              if json_output else error)
+        return 2
+    except (ValueError, UnicodeError) as exc:
+        error = f"invalid brief: {exc}"
+        print(json.dumps({"ok": False, "error": error}, sort_keys=True)
+              if json_output else error)
         return 2
 
     missing = missing_fields(fields)
     if missing:
-        for name in missing:
-            print(f"missing: {name}")
+        if json_output:
+            print(json.dumps(
+                {"ok": False, "missing": missing, "fields": fields},
+                ensure_ascii=False,
+                sort_keys=True,
+            ))
+        else:
+            for name in missing:
+                print(f"missing: {name}")
         return 2
-    print("ok")
+
+    if json_output:
+        print(json.dumps(
+            {"ok": True, "missing": [], "fields": fields},
+            ensure_ascii=False,
+            sort_keys=True,
+        ))
+    else:
+        print("ok")
     return 0
 
 
@@ -184,6 +212,31 @@ def selftest() -> int:
     )
     require(stdin_ok.returncode == 0, stdin_ok.stdout + stdin_ok.stderr)
 
+    json_ok = run(
+        ["--json", "--title", "WAL engine", "--language", "Rust",
+         "--deadline", "Friday", "--budget", "500 USD"]
+    )
+    json_ok_payload = json.loads(json_ok.stdout)
+    require(json_ok.returncode == 0 and json_ok_payload["ok"],
+            "JSON mode rejected a complete brief")
+    require(json_ok_payload["fields"]["title"] == "WAL engine",
+            "JSON mode lost normalized fields")
+
+    json_missing = run(
+        ["--json"],
+        text="title: WAL engine\nlanguage: Rust\ndeadline: Friday\n",
+    )
+    json_missing_payload = json.loads(json_missing.stdout)
+    require(json_missing.returncode == 2 and not json_missing_payload["ok"],
+            "JSON mode accepted an incomplete brief")
+    require(json_missing_payload["missing"] == ["budget"],
+            "JSON mode did not identify the missing field")
+
+    json_invalid = run(["--json"], text="malformed line\n")
+    json_invalid_payload = json.loads(json_invalid.stdout)
+    require(json_invalid.returncode == 2 and "error" in json_invalid_payload,
+            "JSON mode did not serialize parser errors")
+
     stdin_bad = run([], text="title: WAL engine\nlanguage: Rust\nbudget: 10\n")
     require(stdin_bad.returncode == 2, "stdin brief without deadline was accepted")
     require("missing: deadline" in stdin_bad.stdout, "missing deadline was not identified")
@@ -211,7 +264,7 @@ def selftest() -> int:
 
     help_result = run(["--help"])
     require(help_result.returncode == 0, "help command failed")
-    require("usage:" in help_result.stdout, "help output missing usage")
+    require("--json" in help_result.stdout, "help output missing JSON mode")
 
 
     unreadable = run(["/path/that/does/not/exist"])
@@ -225,7 +278,7 @@ def selftest() -> int:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv in (["-h"], ["--help"]):
-        print("usage: python3 brief.py [--title T --language L --deadline D --budget B] [file]")
+        print("usage: python3 brief.py [--json] [--title T --language L --deadline D --budget B] [file]")
         print("       python3 brief.py selftest")
         return 0
     if argv == ["selftest"]:
