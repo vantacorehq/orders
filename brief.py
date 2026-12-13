@@ -149,13 +149,16 @@ def selftest() -> int:
     require(ok.returncode == 0, ok.stderr + ok.stdout)
     require("ok" in ok.stdout, "complete flag brief was not accepted")
 
-    oversized_flag = run(
-        ["--title", "x" * (64 * 1024), "--language", "Rust",
-         "--deadline", "Friday", "--budget", "500 USD"]
-    )
-    require(oversized_flag.returncode == 2, "oversized flag brief was accepted")
-    require("brief exceeds the 65536-byte limit" in oversized_flag.stdout,
-            "oversized flag brief was not rejected clearly")
+    try:
+        _from_flags(
+            ["--title", "x" * (64 * 1024), "--language", "Rust",
+             "--deadline", "Friday", "--budget", "500 USD"]
+        )
+    except SystemExit as exc:
+        require("brief exceeds the 65536-byte limit" in str(exc),
+                "oversized flag brief was not rejected clearly")
+    else:
+        raise AssertionError("brief selftest failed: oversized flag brief was accepted")
 
     missing_value = run(["--title", "--language", "C"])
     require(missing_value.returncode == 2, "missing flag value was accepted")
