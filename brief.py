@@ -77,6 +77,12 @@ def _from_flags(argv: list[str]) -> dict:
         fields[key] = argv[i + 1].strip()
         seen.add(key)
         i += 2
+
+    # Apply the same input budget to flags as to files and stdin. Without this
+    # check a caller could bypass MAX_BRIEF_BYTES by passing oversized values.
+    encoded = "".join(f"{name}: {fields[name]}\\n" for name in FIELDS).encode("utf-8")
+    if len(encoded) > MAX_BRIEF_BYTES:
+        raise SystemExit(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
     return fields
 
 
@@ -142,6 +148,14 @@ def selftest() -> int:
     )
     require(ok.returncode == 0, ok.stderr + ok.stdout)
     require("ok" in ok.stdout, "complete flag brief was not accepted")
+
+    oversized_flag = run(
+        ["--title", "x" * (64 * 1024), "--language", "Rust",
+         "--deadline", "Friday", "--budget", "500 USD"]
+    )
+    require(oversized_flag.returncode == 2, "oversized flag brief was accepted")
+    require("brief exceeds the 65536-byte limit" in oversized_flag.stdout,
+            "oversized flag brief was not rejected clearly")
 
     missing_value = run(["--title", "--language", "C"])
     require(missing_value.returncode == 2, "missing flag value was accepted")
