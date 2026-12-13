@@ -29,6 +29,14 @@ Run the built-in self-test:
 python3 brief.py selftest
 ```
 
+For automation, add `--json` to receive a structured result on stdout:
+
+```bash
+python3 brief.py --json --title "WAL recovery review" --language Rust --deadline 2026-12-20 --budget "Discuss"
+```
+
+A valid brief returns `{"ok":true,"missing":[],"fields":{...}}` with exit code `0`. An incomplete brief returns `ok: false`, a `missing` array, and the parsed fields with exit code `2`. Parse errors return `ok: false` and an `error` string.
+
 The validator requires non-empty `title`, `language`, `deadline`, and `budget` fields. Duplicate known fields are rejected rather than silently overwritten.
 
 Exit status:
