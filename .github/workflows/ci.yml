@@ -4,8 +4,10 @@ name: Python CI
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
@@ -32,28 +34,23 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m compileall -q brief.py
-      - name: Run parser self-tests
+      - name: Compile source and tests
+        run: python -m compileall -q brief.py tests
+      - name: Run built-in integration checks
         run: python brief.py selftest
-      - name: Self-tests also run with Python optimizations enabled
-        run: python -O brief.py selftest
-      - name: CLI rejects an incomplete brief
+      - name: Run regression suite
+        run: python -m unittest discover -s tests -v
+      - name: Repeat regression suite with optimizations enabled
+        run: python -O -m unittest discover -s tests -v
+      - name: CLI rejects incomplete input
         run: |
           set +e
           printf 'title: test\nlanguage: Rust\ndeadline: Friday\n' | python brief.py
           code=$?
           set -e
           test "$code" -eq 2
-      - name: CLI accepts a complete brief
+      - name: CLI accepts complete input
         run: |
           printf 'title: test\nlanguage: Rust\ndeadline: Friday\nbudget: 500 USD\n' | python brief.py
-      - name: CLI rejects duplicate fields
-        run: |
-          set +e
-          python brief.py --title first --title second --language Rust --deadline Friday --budget 500
-          code=$?
-          set -e
-          test "$code" -eq 2
-
       - name: CLI help exits successfully
         run: python brief.py --help
