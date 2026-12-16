@@ -1,65 +1,71 @@
-# VantaCore Engineering Intake
+# Orders — Engineering Intake
 
-A structured intake repository for scoped engineering work, with a local brief validator.
+A dependency-free CLI that validates engineering briefs before estimation or handoff. It accepts command-line flags, UTF-8 text files, or standard input, and can emit machine-readable JSON for automation.
 
-This repository defines the information needed to estimate a technical engagement and provides `brief.py` for validating a plain-text brief locally. The validator runs on Python 3.10+ and does not send data or contact a network.
+**Runtime:** Python 3.10+ · **Dependencies:** none · **Network access:** none
 
-## What belongs in a brief
+## Quick start
 
-A useful request describes:
-
-- The problem and the expected behavior.
-- Language, runtime, operating system, and deployment environment.
-- Dependency and compatibility constraints.
-- Performance, reliability, or resource-bound requirements.
-- Acceptance criteria and verification expectations.
-- Budget range and target date.
-
-Do not include credentials, private keys, customer records, production dumps, or other secrets in a public issue. Keep public briefs sanitized.
-
-## Validate a brief
+Validate a brief directly:
 
 ```bash
 python3 brief.py --title "WAL recovery review" --language Rust --deadline 2026-12-20 --budget "Discuss"
 ```
 
-Run the built-in self-test:
+Validate a file:
+
+```bash
+python3 brief.py examples/engineering-brief.txt
+```
+
+Validate input from a pipe:
+
+```bash
+cat examples/engineering-brief.txt | python3 brief.py
+```
+
+Get structured output for scripts and CI:
+
+```bash
+python3 brief.py --json --title "WAL review" --language Rust --deadline 2026-12-20 --budget "Discuss"
+```
+
+## Contract
+
+The validator requires four non-empty fields:
+
+- `title` — concise work item name.
+- `language` — primary implementation language or runtime.
+- `deadline` — requested date or agreed scheduling target.
+- `budget` — amount, range, or an explicit value such as `Discuss`.
+
+Text input uses one `field: value` per line. Field names are case-insensitive. Blank lines and comment lines beginning with `#` are ignored. Duplicate and unknown fields, malformed lines, invalid UTF-8, and inputs larger than 64 KiB are rejected.
+
+A successful JSON response has `ok: true`, an empty `missing` array, and normalized `fields`. Invalid or incomplete input returns `ok: false` and exit code `2`. Successful validation exits with `0`. JSON mode is intended for programmatic callers; diagnostics remain on stdout as a single JSON object.
+
+## Verification
+
+Run the built-in integration checks and the regression suite:
 
 ```bash
 python3 brief.py selftest
+python3 -m unittest discover -s tests -v
 ```
 
-For automation, add `--json` to receive a structured result on stdout:
+The GitHub Actions workflow runs syntax checks, self-tests, and regression tests on Python 3.10–3.12 across Linux, Windows, and macOS.
 
-```bash
-python3 brief.py --json --title "WAL recovery review" --language Rust --deadline 2026-12-20 --budget "Discuss"
-```
+## Scope and data handling
 
-A valid brief returns `{"ok":true,"missing":[],"fields":{...}}` with exit code `0`. An incomplete brief returns `ok: false`, a `missing` array, and the parsed fields with exit code `2`. Parse errors return `ok: false` and an `error` string.
+This tool validates intake structure. It does not accept payments, estimate engineering effort, create a contract, or submit requests to a remote service. It reads only the input supplied to the process and writes its result to stdout; no network calls or third-party packages are used.
 
-The validator requires non-empty `title`, `language`, `deadline`, and `budget` fields. Duplicate known fields are rejected rather than silently overwritten.
+Never place passwords, API tokens, private keys, personal customer data, or production secrets in a brief. Use sanitized examples in public repositories and issues.
 
-Exit status:
+## Workflow
 
-- `0` — brief is complete.
-- `2` — a required field is missing or blank, or the brief is invalid.
+1. Describe the problem, expected behavior, and acceptance criteria.
+2. State the environment, constraints, and required integrations.
+3. Agree on scope, milestones, schedule, and payment terms before implementation.
+4. Verify the delivered work against the agreed acceptance criteria.
+5. Hand off source code, run instructions, and verification results.
 
-## Engagement workflow
-
-1. **Scope** — define the problem, constraints, deliverables, and acceptance criteria.
-2. **Estimate** — agree on budget, schedule, milestones, and payment terms before implementation.
-3. **Implement** — build the agreed scope with relevant tests and technical documentation.
-4. **Verify** — run the agreed checks and provide reproducible commands and results.
-5. **Handoff** — deliver source, usage notes, verification evidence, and operational boundaries.
-
-Changes outside the agreed scope are estimated separately.
-
-## Contact
-
-- [Telegram: @vantacode_rs](https://t.me/vantacode_rs)
-- [VantaCore on X](https://x.com/vantacorehq)
-- [VantaCore repositories](https://github.com/vantacorehq)
-
-## License
-
-See [LICENSE](LICENSE).
+See [LICENSE](LICENSE) for the project license.
