@@ -30,6 +30,12 @@ Get structured output for scripts and CI:
 python3 brief.py --json --title "WAL review" --language Rust --deadline 2026-12-20 --budget "Discuss"
 ```
 
+## GitHub intake
+
+The repository includes an issue form for engineering requests. It captures the problem, expected outcome, environment, constraints, acceptance criteria, deadline, budget, and verification expectations. Public requests should contain sanitized information only.
+
+The issue form is the human intake path; `brief.py` is the local and automation validator for the four minimum fields. Submitting an issue does not trigger payment, estimation, or implementation.
+
 ## Contract
 
 The validator requires four non-empty fields:
