@@ -1,0 +1,4 @@
+title: Rust WAL recovery audit
+language: Rust
+deadline: 2026-12-20
+budget: Discuss after scope review
