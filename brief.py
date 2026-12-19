@@ -22,7 +22,7 @@ MAX_BRIEF_BYTES = 64 * 1024
 def parse_text(text: str) -> dict[str, str]:
     if len(text.encode("utf-8")) > MAX_BRIEF_BYTES:
         raise ValueError(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
-    fields = {k: "" for k in REQUIRED_FIELDS}
+    fields = {k: "" for k in FIELDS}
     seen: set[str] = set()
     for line_number, raw in enumerate(text.splitlines(), start=1):
         # UTF-8 BOMs are common in text files saved by Windows editors.
