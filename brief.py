@@ -13,14 +13,16 @@ from __future__ import annotations
 import json
 import sys
 
-FIELDS = ("title", "language", "deadline", "budget")
+REQUIRED_FIELDS = ("title", "language", "deadline", "budget")
+OPTIONAL_FIELDS = ("problem", "outcome", "environment", "constraints", "acceptance", "verification")
+FIELDS = REQUIRED_FIELDS + OPTIONAL_FIELDS
 MAX_BRIEF_BYTES = 64 * 1024
 
 
 def parse_text(text: str) -> dict[str, str]:
     if len(text.encode("utf-8")) > MAX_BRIEF_BYTES:
         raise ValueError(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
-    fields = {k: "" for k in FIELDS}
+    fields = {k: "" for k in REQUIRED_FIELDS}
     seen: set[str] = set()
     for line_number, raw in enumerate(text.splitlines(), start=1):
         # UTF-8 BOMs are common in text files saved by Windows editors.
@@ -52,7 +54,7 @@ def _read_stdin_text() -> str:
 
 def missing_fields(fields: dict[str, str]) -> list[str]:
     return [
-        name for name in FIELDS
+        name for name in REQUIRED_FIELDS
         if fields.get(name) is None or not str(fields.get(name, "")).strip()
     ]
 
@@ -81,7 +83,7 @@ def _from_flags(argv: list[str]) -> dict:
 
     # Apply the same input budget to flags as to files and stdin. Without this
     # check a caller could bypass MAX_BRIEF_BYTES by passing oversized values.
-    encoded = "".join(f"{name}: {fields[name]}\n" for name in FIELDS).encode("utf-8")
+    encoded = "".join(f"{name}: {fields.get(name, '')}\n" for name in FIELDS).encode("utf-8")
     if len(encoded) > MAX_BRIEF_BYTES:
         raise SystemExit(f"brief exceeds the {MAX_BRIEF_BYTES}-byte limit")
     return fields
@@ -108,7 +110,9 @@ def check(argv: list[str]) -> int:
         else:
             raise ValueError(
                 "usage: python3 brief.py [--json] "
-                "[--title T --language L --deadline D --budget B] [file]"
+                "[--title T --language L --deadline D --budget B "
+                "--problem TEXT --outcome TEXT --environment TEXT "
+                "--constraints TEXT --acceptance TEXT --verification TEXT] [file]"
             )
     except SystemExit as exc:
         error = str(exc)
