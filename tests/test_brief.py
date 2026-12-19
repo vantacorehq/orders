@@ -56,6 +56,20 @@ class ParseTextTests(unittest.TestCase):
             brief.parse_text("é" * 32769)
 
 
+    def test_parses_optional_intake_context_without_making_it_required(self):
+        parsed = brief.parse_text(
+            "title: WAL recovery review\\nlanguage: Rust\\ndeadline: Friday\\n"
+            "budget: Discuss\\nproblem: Recovery loses committed records\\n"
+            "outcome: Preserve the durable prefix\\n"
+            "acceptance: Reopen recovers every acknowledged record\\n"
+        )
+        self.assertEqual(parsed["problem"], "Recovery loses committed records")
+        self.assertEqual(parsed["outcome"], "Preserve the durable prefix")
+        self.assertEqual(parsed["acceptance"], "Reopen recovers every acknowledged record")
+        self.assertEqual(brief.missing_fields(parsed), [])
+        self.assertNotIn("environment", parsed)
+
+
 class FieldValidationTests(unittest.TestCase):
     def test_missing_fields_are_reported_in_stable_order(self):
         self.assertEqual(
@@ -107,6 +121,18 @@ class CliTests(unittest.TestCase):
         result = self.run_cli("--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn("usage:", result.stdout)
+
+    def test_optional_context_flags_are_preserved_in_json(self):
+        result = self.run_cli(
+            "--json", "--title", "WAL review", "--language", "Rust",
+            "--deadline", "Friday", "--budget", "Discuss",
+            "--problem", "Recovery loses acknowledged records",
+            "--acceptance", "All acknowledged records survive reopen",
+        )
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(payload["fields"]["problem"], "Recovery loses acknowledged records")
+        self.assertEqual(payload["fields"]["acceptance"], "All acknowledged records survive reopen")
 
 
 if __name__ == "__main__":
