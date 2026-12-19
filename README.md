@@ -38,14 +38,22 @@ The issue form is the human intake path; `brief.py` is the local and automation 
 
 ## Contract
 
-The validator requires four non-empty fields:
+The validator requires four non-empty fields and accepts six optional context fields. The same contract is available through flags, UTF-8 text files, and standard input:
 
 - `title` — concise work item name.
 - `language` — primary implementation language or runtime.
 - `deadline` — requested date or agreed scheduling target.
 - `budget` — amount, range, or an explicit value such as `Discuss`.
 
-Text input uses one `field: value` per line. Field names are case-insensitive. Blank lines and comment lines beginning with `#` are ignored. Duplicate and unknown fields, malformed lines, invalid UTF-8, and inputs larger than 64 KiB are rejected.
+Optional context fields:
+- `problem` — current problem and observed behavior.
+- `outcome` — expected result.
+- `environment` — language/runtime, OS, versions, and deployment context.
+- `constraints` — compatibility, performance, reliability, and security requirements.
+- `acceptance` — observable acceptance criteria.
+- `verification` — reproduction steps, tests, or benchmark expectations.
+
+Text input uses one `field: value` per line. Each field value is a single line; use the GitHub issue form for long, multi-paragraph briefs. Field names are case-insensitive. Blank lines and comment lines beginning with `#` are ignored. Duplicate and unknown fields, malformed lines, invalid UTF-8, and inputs larger than 64 KiB are rejected.
 
 A successful JSON response has `ok: true`, an empty `missing` array, and normalized `fields`. Invalid or incomplete input returns `ok: false` and exit code `2`. Successful validation exits with `0`. JSON mode is intended for programmatic callers; diagnostics remain on stdout as a single JSON object.
 
