@@ -67,7 +67,7 @@ class ParseTextTests(unittest.TestCase):
         self.assertEqual(parsed["outcome"], "Preserve the durable prefix")
         self.assertEqual(parsed["acceptance"], "Reopen recovers every acknowledged record")
         self.assertEqual(brief.missing_fields(parsed), [])
-        self.assertEqual(parsed["environment"], "")
+        self.assertNotIn("environment", parsed)
 
 
 class FieldValidationTests(unittest.TestCase):
