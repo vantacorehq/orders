@@ -35,7 +35,7 @@ def parse_text(text: str) -> dict[str, str]:
             raise ValueError(f"expected 'field: value' (line {line_number})")
         key, value = line.split(":", 1)
         key = key.strip().lower()
-        if key not in fields:
+        if key not in FIELDS:
             raise ValueError(f"unknown field: {key} (line {line_number})")
         if key in seen:
             raise ValueError(f"duplicate field: {key} (line {line_number})")
@@ -59,7 +59,7 @@ def missing_fields(fields: dict[str, str]) -> list[str]:
     ]
 
 def _from_flags(argv: list[str]) -> dict:
-    fields = {k: "" for k in FIELDS}
+    fields = {k: "" for k in REQUIRED_FIELDS}
     i = 0
     seen = set()
     while i < len(argv):
@@ -71,7 +71,7 @@ def _from_flags(argv: list[str]) -> dict:
         if not tok.startswith("--"):
             raise SystemExit(f"unexpected argument: {tok}")
         key = tok[2:].replace("-", "_").lower()
-        if key not in fields:
+        if key not in FIELDS:
             raise SystemExit(f"unknown field: {key}")
         if key in seen:
             raise SystemExit(f"duplicate field: {key}")
