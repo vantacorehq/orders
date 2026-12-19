@@ -58,10 +58,10 @@ class ParseTextTests(unittest.TestCase):
 
     def test_parses_optional_intake_context_without_making_it_required(self):
         parsed = brief.parse_text(
-            "title: WAL recovery review\\nlanguage: Rust\\ndeadline: Friday\\n"
-            "budget: Discuss\\nproblem: Recovery loses committed records\\n"
-            "outcome: Preserve the durable prefix\\n"
-            "acceptance: Reopen recovers every acknowledged record\\n"
+            "title: WAL recovery review\nlanguage: Rust\ndeadline: Friday\n"
+            "budget: Discuss\nproblem: Recovery loses committed records\n"
+            "outcome: Preserve the durable prefix\n"
+            "acceptance: Reopen recovers every acknowledged record\n"
         )
         self.assertEqual(parsed["problem"], "Recovery loses committed records")
         self.assertEqual(parsed["outcome"], "Preserve the durable prefix")
