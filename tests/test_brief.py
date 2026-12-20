@@ -107,6 +107,15 @@ class CliTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["fields"]["language"], "Rust")
 
+    def test_duplicate_json_option_still_returns_json_error(self):
+        result = self.run_cli(
+            "--json", "--json", "--title", "WAL review",
+        )
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["error"], "duplicate --json option")
+
     def test_json_incomplete_stdin_returns_exit_code_two(self):
         result = self.run_cli(
             "--json",
