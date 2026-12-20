@@ -282,8 +282,16 @@ def selftest() -> int:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv in (["-h"], ["--help"]):
-        print("usage: python3 brief.py [--json] [--title T --language L --deadline D --budget B] [file]")
+        print("usage: python3 brief.py [--json] [--title T --language L --deadline D --budget B")
+        print("                      [--problem TEXT --outcome TEXT --environment TEXT")
+        print("                      --constraints TEXT --acceptance TEXT --verification TEXT]")
+        print("       python3 brief.py [--json] [file]")
+        print("       cat file.txt | python3 brief.py [--json]")
         print("       python3 brief.py selftest")
+        print()
+        print("Required fields: title, language, deadline, budget.")
+        print("Optional fields: problem, outcome, environment, constraints, acceptance, verification.")
+        print("Text files and stdin use one 'field: value' entry per line.")
         return 0
     if argv == ["selftest"]:
         return selftest()
