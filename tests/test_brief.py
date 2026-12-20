@@ -121,6 +121,9 @@ class CliTests(unittest.TestCase):
         result = self.run_cli("--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn("usage:", result.stdout)
+        for field in ("--problem", "--outcome", "--environment", "--constraints", "--acceptance", "--verification"):
+            self.assertIn(field, result.stdout)
+        self.assertIn("stdin", result.stdout)
 
     def test_optional_context_flags_are_preserved_in_json(self):
         result = self.run_cli(
