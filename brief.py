@@ -90,7 +90,7 @@ def _from_flags(argv: list[str]) -> dict:
 
 
 def check(argv: list[str]) -> int:
-    json_output = argv.count("--json") == 1
+    json_output = "--json" in argv
     if argv.count("--json") > 1:
         error = "duplicate --json option"
         print(json.dumps({"ok": False, "error": error}, sort_keys=True)
