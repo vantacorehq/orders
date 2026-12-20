@@ -1,5 +1,9 @@
 # Orders — Engineering Intake
 
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="Engineering intake" width="100%">
+</p>
 A dependency-free CLI that validates engineering briefs before estimation or handoff. It accepts command-line flags, UTF-8 text files, or standard input, and can emit machine-readable JSON for automation.
 
 **Runtime:** Python 3.10+ · **Dependencies:** none · **Network access:** none
