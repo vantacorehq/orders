@@ -40,6 +40,16 @@ jobs:
         run: python brief.py selftest
       - name: Run regression suite
         run: python -m unittest discover -s tests -v
+      - name: Run parser throughput and latency benchmark
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: python bench_brief.py | tee orders-benchmark.txt
+      - name: Upload parser benchmark measurements
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: orders-parser-benchmarks
+          path: orders-benchmark.txt
+          retention-days: 30
       - name: Repeat regression suite with optimizations enabled
         run: python -O -m unittest discover -s tests -v
       - name: CLI rejects incomplete input
