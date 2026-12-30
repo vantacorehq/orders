@@ -68,9 +68,10 @@ Run the built-in integration checks and the regression suite:
 ```bash
 python3 brief.py selftest
 python3 -m unittest discover -s tests -v
+python3 bench_brief.py
 ```
 
-The GitHub Actions workflow runs syntax checks, self-tests, and regression tests on Python 3.10–3.12 across Linux, Windows, and macOS.
+The GitHub Actions workflow runs syntax checks, self-tests, regression tests (including a deterministic 2,000-input adversarial sweep), and the parser throughput/p50/p99 benchmark on Python 3.10–3.12 across Linux, Windows, and macOS. Ubuntu/Python 3.12 benchmark output is archived as a CI artifact.
 
 ## Scope and data handling
 
