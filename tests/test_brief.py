@@ -51,6 +51,19 @@ class ParseTextTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "line 1"):
             brief.parse_text("title WAL recovery\n")
 
+    def test_deterministic_adversarial_text_inputs_never_escape_parser_contract(self):
+        import random
+        rng = random.Random(0x0B5E55)
+        alphabet = "abcXYZ0123 :#\\t\\r\\n_-/\\\\é雪"
+        for _ in range(2_000):
+            candidate = "".join(rng.choice(alphabet) for _ in range(rng.randrange(0, 512)))
+            try:
+                fields = brief.parse_text(candidate)
+            except ValueError:
+                continue
+            self.assertTrue(set(brief.REQUIRED_FIELDS).issubset(fields))
+            self.assertTrue(all(isinstance(value, str) for value in fields.values()))
+
     def test_enforces_utf8_byte_limit(self):
         with self.assertRaisesRegex(ValueError, "65536-byte limit"):
             brief.parse_text("é" * 32769)
