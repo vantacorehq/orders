@@ -1,5 +1,6 @@
 # Orders — Engineering Intake
 
+[![CI](https://github.com/vantacorehq/orders/actions/workflows/ci.yml/badge.svg)](https://github.com/vantacorehq/orders/actions/workflows/ci.yml) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white) ![License: MIT](https://img.shields.io/badge/License-MIT-8A7BDA)
 
 <p align="center">
   <img src="docs/architecture.svg" alt="Engineering intake" width="100%">
